@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Build output
+.build/
+dist/
+out/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Electron
+*.app
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment
+.env
+.env.local
+
+# Agent / AI tools
+.agent/
+.gemini/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Swift artifacts (legacy)
+Package.swift
+Info.plist
+Sources/
+.swiftpm/

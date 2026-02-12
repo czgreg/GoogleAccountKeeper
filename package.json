@@ -1,0 +1,15 @@
+{
+    "name": "google-account-keeper",
+    "version": "1.0.0",
+    "description": "MacOS 菜单栏 Google Pro 账号管家",
+    "main": "main.js",
+    "scripts": {
+        "start": "electron .",
+        "dev": "electron . --dev"
+    },
+    "author": "",
+    "license": "MIT",
+    "devDependencies": {
+        "electron": "^33.0.0"
+    }
+}
