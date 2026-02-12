@@ -140,7 +140,7 @@ function renderDetail(account) {
   const riskMeta = NurturingEngine.RISK_META[phase.risk];
   const recommendations = NurturingEngine.recommendations(phase.key);
   const warnings = NurturingEngine.warnings(phase.key);
-  const actionLinks = NurturingEngine.actionLinks(phase.key);
+  const actionLinks = NurturingEngine.actionLinks(phase.key, account);
   const milestones = NurturingEngine.milestones(account);
   const showGolden = ['critical', 'high', 'medium'].includes(phase.risk);
   const goldenRules = showGolden ? NurturingEngine.goldenRules(phase.risk) : [];
@@ -203,11 +203,14 @@ function renderDetail(account) {
       <div class="action-links-title">🔗 快捷操作</div>
       <div class="action-links-grid">
         ${actionLinks.map(link => `
-          <button class="action-link-btn" data-url="${escHtml(link.url)}">
-            <span class="action-link-icon">${link.icon}</span>
-            <span class="action-link-label">${escHtml(link.label)}</span>
-            <span class="action-link-arrow">↗</span>
-          </button>
+          <div class="action-link-row">
+            <button class="action-link-btn" data-url="${escHtml(link.url)}">
+              <span class="action-link-icon">${link.icon}</span>
+              <span class="action-link-label">${escHtml(link.label)}</span>
+              <span class="action-link-arrow">↗</span>
+            </button>
+            ${link.field ? `<button class="action-confirm-btn" data-field="${link.field}" title="确认已完成">✓</button>` : ''}
+          </div>
         `).join('')}
       </div>
     </div>
@@ -237,10 +240,22 @@ function renderDetail(account) {
     showList();
   });
 
-  // 快捷操作链接
+  // 快捷操作链接 — 打开浏览器
   el.detailContent.querySelectorAll('.action-link-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       window.api.openURL(btn.dataset.url);
+    });
+  });
+
+  // 快捷操作 — 确认已完成
+  el.detailContent.querySelectorAll('.action-confirm-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const field = btn.dataset.field;
+      const acc = accounts.find(a => a.id === account.id);
+      if (!acc) return;
+      acc[field] = true;
+      await window.api.saveAccounts(accounts);
+      renderDetail(acc); // 重新渲染，已完成的链接将消失
     });
   });
 

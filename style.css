@@ -569,6 +569,12 @@ body {
   gap: 4px;
 }
 
+.action-link-row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
 .action-link-btn {
   display: flex;
   align-items: center;
@@ -610,6 +616,35 @@ body {
   font-size: 10px;
   color: var(--text-tertiary);
   flex-shrink: 0;
+}
+
+/* 确认完成按钮 */
+.action-confirm-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  flex-shrink: 0;
+  background: rgba(0, 214, 143, 0.08);
+  border: 1px solid rgba(0, 214, 143, 0.15);
+  border-radius: var(--radius-sm);
+  color: var(--risk-safe);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.action-confirm-btn:hover {
+  background: rgba(0, 214, 143, 0.25);
+  border-color: var(--risk-safe);
+  transform: scale(1.05);
+}
+
+.action-confirm-btn:active {
+  transform: scale(0.95);
+  background: var(--risk-safe);
+  color: #fff;
 }
 
 /* 操作按钮 */

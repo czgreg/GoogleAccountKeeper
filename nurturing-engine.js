@@ -171,19 +171,23 @@ const NurturingEngine = {
 
     // ============ 操作链接 ============
 
-    /** 所有可用链接 */
+    /** 所有可用链接（带 field 的为核心操作，完成后可隐藏） */
     ALL_LINKS: {
         deviceActivity: { label: '登出非你的设备', icon: '🖥️', url: 'https://myaccount.google.com/device-activity' },
-        recoveryEmail: { label: '添加恢复邮箱', icon: '📧', url: 'https://myaccount.google.com/recovery/email' },
+        recoveryEmail: { label: '添加恢复邮箱', icon: '📧', url: 'https://myaccount.google.com/recovery/email', field: 'recoveryEmailAdded' },
         twoFactor: { label: '修改 2FA', icon: '🔑', url: 'https://myaccount.google.com/two-step-verification/authenticator' },
-        phoneNumber: { label: '添加验证手机号', icon: '📱', url: 'https://myaccount.google.com/two-step-verification/phone-numbers' },
+        phoneNumber: { label: '添加验证手机号', icon: '📱', url: 'https://myaccount.google.com/two-step-verification/phone-numbers', field: 'recoveryPhoneAdded' },
         passkeys: { label: '添加通行密钥', icon: '🪪', url: 'https://myaccount.google.com/signinoptions/passkeys' },
-        changePassword: { label: '修改密码', icon: '🔒', url: 'https://myaccount.google.com/signinoptions/password' }
+        changePassword: { label: '修改密码', icon: '🔒', url: 'https://myaccount.google.com/signinoptions/password', field: 'passwordChanged' }
     },
 
-    /** 根据阶段返回当前可执行的操作链接 */
-    actionLinks(phaseKey) {
-        const links = {
+    /**
+     * 根据阶段返回当前可执行的操作链接
+     * @param {string} phaseKey - 阶段 key
+     * @param {object} account - 账号对象，用于过滤已完成的核心操作
+     */
+    actionLinks(phaseKey, account) {
+        const all = {
             justRegistered: [],
             initialStability: [],
             deviceAdaptation: [
@@ -215,6 +219,12 @@ const NurturingEngine = {
                 this.ALL_LINKS.deviceActivity
             ]
         };
-        return links[phaseKey] || [];
+        const links = all[phaseKey] || [];
+
+        // 过滤掉已完成的核心操作
+        if (account) {
+            return links.filter(link => !link.field || !account[link.field]);
+        }
+        return links;
     }
 };
