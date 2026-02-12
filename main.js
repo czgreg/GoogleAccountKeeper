@@ -2,12 +2,50 @@ const { app, BrowserWindow, Tray, nativeImage, ipcMain, shell } = require('elect
 const path = require('path');
 const fs = require('fs');
 
+// ============ 单实例锁 ============
+// 防止多开导致菜单栏图标残留
+const gotTheLock = app.requestSingleInstanceLock();
+if (!gotTheLock) {
+    console.log('已有实例在运行，退出');
+    app.quit();
+    // 用 process.exit 确保立即退出
+    process.exit(0);
+}
+
 // 数据存储路径
 const DATA_DIR = path.join(app.getPath('userData'), 'GoogleAccountKeeper');
 const DATA_FILE = path.join(DATA_DIR, 'accounts.json');
 
 let tray = null;
 let mainWindow = null;
+
+// ============ 全局错误处理 ============
+// 防止未捕获异常导致崩溃后 Tray 图标残留
+
+process.on('uncaughtException', (error) => {
+    console.error('未捕获异常:', error);
+    cleanup();
+    app.exit(1);
+});
+
+process.on('unhandledRejection', (reason) => {
+    console.error('未处理 Promise 拒绝:', reason);
+});
+
+function cleanup() {
+    try {
+        if (tray) {
+            tray.destroy();
+            tray = null;
+        }
+        if (mainWindow) {
+            mainWindow.destroy();
+            mainWindow = null;
+        }
+    } catch (e) {
+        // 清理阶段不要再抛异常
+    }
+}
 
 // ============ 数据持久化 ============
 
@@ -63,21 +101,29 @@ function createWindow() {
         }
     });
 
+    // 关闭时隐藏而非退出
     mainWindow.on('close', (e) => {
-        e.preventDefault();
-        mainWindow.hide();
+        if (!app.isQuiting) {
+            e.preventDefault();
+            mainWindow.hide();
+        }
+    });
+
+    // 渲染进程崩溃时的处理
+    mainWindow.webContents.on('render-process-gone', (event, details) => {
+        console.error('渲染进程崩溃:', details.reason);
+        // 尝试重新加载
+        try {
+            mainWindow.loadFile('index.html');
+        } catch (e) {
+            console.error('重新加载失败:', e);
+        }
     });
 }
 
 // ============ Tray 图标 ============
 
 function createTray() {
-    // 创建一个简洁的 16x16 菜单栏图标
-    const iconSize = 18;
-    const canvas = nativeImage.createEmpty();
-
-    // 使用 template 图标（macOS 风格，自动适配暗色/亮色模式）
-    // 创建一个简单的 PNG 图标
     tray = new Tray(createTrayIcon());
     tray.setToolTip('Google 账号管家');
 
@@ -127,6 +173,8 @@ function createTrayIcon() {
 }
 
 function toggleWindow(trayBounds) {
+    if (!mainWindow) return;
+
     if (mainWindow.isVisible()) {
         mainWindow.hide();
         return;
@@ -154,7 +202,9 @@ ipcMain.handle('save-accounts', (_, accounts) => {
 });
 
 ipcMain.handle('quit-app', () => {
-    app.exit(0);
+    app.isQuiting = true;
+    cleanup();
+    app.quit();
 });
 
 ipcMain.handle('open-url', (_, url) => {
@@ -171,6 +221,31 @@ app.whenReady().then(() => {
     createTray();
 });
 
+// 第二个实例尝试启动时，显示已有窗口
+app.on('second-instance', () => {
+    if (mainWindow) {
+        mainWindow.show();
+        mainWindow.focus();
+    }
+});
+
 app.on('window-all-closed', (e) => {
     e.preventDefault();
+});
+
+// 正常退出前清理 Tray
+app.on('before-quit', () => {
+    app.isQuiting = true;
+    cleanup();
+});
+
+// 收到 SIGTERM/SIGINT 信号时清理
+process.on('SIGTERM', () => {
+    cleanup();
+    app.exit(0);
+});
+
+process.on('SIGINT', () => {
+    cleanup();
+    app.exit(0);
 });
